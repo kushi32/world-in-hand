@@ -7,13 +7,20 @@ import time
 import cv2
 
 import controls as c
-from earth import draw_globe, load_texture
+from earth import draw_globe, load_night, load_texture
 from tracking import draw_hand, find_hands, make_tracker
+
+
+def label(frame, msg, pos, scale=0.6, colour=(255, 255, 255), thick=2):
+    """Text with a black outline, so it's readable on any background."""
+    cv2.putText(frame, msg, pos, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 3)
+    cv2.putText(frame, msg, pos, cv2.FONT_HERSHEY_SIMPLEX, scale, colour, thick)
 
 
 def main():
     tracker = make_tracker()
     tex = load_texture()
+    night = load_night()
 
     cap = cv2.VideoCapture(0)
     cv2.namedWindow("World in Hand", cv2.WINDOW_NORMAL)
@@ -42,22 +49,26 @@ def main():
 
         # ---- 1. hands and pinches ----
         hands = find_hands(tracker, frame, ms)
-        for label in pinching:
-            if label in hands:
-                pinching[label] = c.update_pinch(pinching[label], hands[label])
+        for name in pinching:
+            if name in hands:
+                pinching[name] = c.update_pinch(pinching[name], hands[name])
             else:
-                pinching[label] = False          # hand left the screen
+                pinching[name] = False           # hand left the screen
 
         left = c.pinch_point(hands["Left"]) if pinching["Left"] else None
         right = c.pinch_point(hands["Right"]) if pinching["Right"] else None
 
         # ---- 2. create / move / resize ----
+        # "together" distance grows with your hands, so it works near or far
+        sizes = [c.hand_size(pts) for pts in hands.values()]
+        create_gap = 1.2 * sum(sizes) / len(sizes) if sizes else c.CREATE_GAP
+
         was_on = globe["on"]
-        c.update_globe(globe, left, right)
+        c.update_globe(globe, left, right, create_gap)
         if globe["on"] and not was_on:
             spin = 0.02                          # a gentle spin when it's created
 
-        # ---- 3. spin: pinch one hand, peace sign + swipe with the other ----
+        # ---- 3. spin: pinch one hand, swipe the other ----
         mode = "free"
         spin_hand = None
         if globe["on"]:
@@ -66,7 +77,7 @@ def main():
             else:
                 for holder, swiper in (("Left", "Right"), ("Right", "Left")):
                     if (pinching[holder] and swiper in hands and not pinching[swiper]
-                            and c.is_spin_pose(hands[swiper])):
+                            and (c.is_spin_pose(hands[swiper]) or not c.SPIN_NEEDS_PEACE)):
                         mode = "swipe"
                         spin_hand = swiper
 
@@ -75,7 +86,7 @@ def main():
             pts = hands[spin_hand]
             sx = (pts[8][0] + pts[12][0]) / 2    # between the two raised fingertips
             if prev_sx is not None:
-                dx = sx - prev_sx
+                dx = (sx - prev_sx) * 640 / w    # same feel at any camera size
             prev_sx = sx
         else:
             prev_sx = None
@@ -85,20 +96,17 @@ def main():
 
         # ---- 4. draw: globe first, hands on top ----
         if globe["on"]:
-            draw_globe(frame, tex, globe["x"], globe["y"], globe["r"], angle)
+            draw_globe(frame, tex, globe["x"], globe["y"], globe["r"], angle, night)
 
-        for label, pts in hands.items():
+        for name, pts in hands.items():
             draw_hand(frame, pts)
             mid = c.pinch_point(pts)
-            r = int(c.hand_size(pts) * 0.35)
-            if pinching[label]:
-                cv2.circle(frame, mid, r, (0, 255, 120), 3)    # green ring
-                cv2.circle(frame, mid, 6, (0, 255, 120), -1)
+            r = int(c.hand_size(pts) * 0.25)
+            if pinching[name]:
+                cv2.circle(frame, mid, r, (0, 255, 120), 2)    # green ring
+                cv2.circle(frame, mid, 5, (0, 255, 120), -1)
             else:
-                cv2.circle(frame, mid, r, (180, 180, 180), 1)  # thin grey ring
-            cv2.putText(frame, label + (" PINCH" if pinching[label] else ""),
-                        (pts[12][0] - 30, pts[12][1] - 20),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                cv2.circle(frame, mid, r, (200, 200, 200), 1)  # thin grey ring
 
         if left and right:
             cv2.line(frame, left, right, (0, 255, 120), 2)
@@ -106,9 +114,8 @@ def main():
         if spin_hand:
             pts = hands[spin_hand]
             for tip in (8, 12):
-                cv2.circle(frame, pts[tip], 10, (0, 165, 255), -1)
-            cv2.putText(frame, "SPIN", (pts[12][0] - 20, pts[12][1] - 45),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 165, 255), 2)
+                cv2.circle(frame, pts[tip], 8, (0, 165, 255), -1)
+            label(frame, "SPIN", (pts[12][0] - 20, pts[12][1] - 25), 0.7, (0, 165, 255))
 
         # spin speed bar (bottom right)
         bar = int(abs(spin) / c.MAX_SPIN * 150)
@@ -117,14 +124,13 @@ def main():
 
         # ---- 5. hint text ----
         if not globe["on"]:
-            hint = "Pull apart to create!" if globe["armed"] else "Pinch both hands together"
-            cv2.putText(frame, hint, (20, 40), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.9, (255, 255, 255), 2)
+            if globe["armed"]:
+                label(frame, "Now pull apart!", (20, 40), 0.9, (0, 255, 120))
+            else:
+                label(frame, "Pinch both hands, bring them together", (20, 40), 0.8)
         else:
-            cv2.putText(frame, "Pinch one hand + peace sign on the other, swipe to spin",
-                        (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(frame, "R = reset   F = fullscreen   Q = quit", (20, h - 20),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            label(frame, "Pinch one hand, swipe the other to spin", (20, 35), 0.6)
+        label(frame, "R = reset   F = fullscreen   Q = quit", (20, h - 20), 0.5, thick=1)
 
         cv2.imshow("World in Hand", frame)
 
