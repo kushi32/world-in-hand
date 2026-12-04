@@ -46,6 +46,11 @@ class TestGlobe(unittest.TestCase):
         self.assertTrue(g["on"])
         self.assertAlmostEqual(g["r"], 65)
 
+    def test_bigger_hands_arm_from_further_apart(self):
+        g = c.new_globe()
+        c.update_globe(g, (300, 200), (420, 200), create_gap=150)   # 120 apart, big hands
+        self.assertTrue(g["armed"])
+
     def test_letting_go_disarms(self):
         g = c.new_globe()
         c.update_globe(g, (300, 200), (330, 200))
