@@ -138,11 +138,42 @@ def update_globe(globe, left, right):
     globe["y"] += (mid[1] - globe["y"]) * SMOOTH
     globe["r"] += (target_r - globe["r"]) * SMOOTH
 
+# ---- spin controls ----
+SPIN_GAIN = 0.008   # how much a swipe speeds up the spin
+MAX_SPIN = 0.3      # fastest spin (radians per frame)
+FRICTION = 0.985    # 0..1, closer to 1 = keeps spinning longer
+CATCH = 0.8         # how quickly a two-hand pinch stops it
+
+
+def finger_up(pts, tip, joint):
+    """A finger is up if its tip is further from the wrist than its middle joint."""
+    return dist(pts[0], pts[tip]) > dist(pts[0], pts[joint]) * 1.1
+
+
+def is_spin_pose(pts):
+    """Index + middle up, ring + pinky down (like a peace sign)."""
+    return (finger_up(pts, 8, 6) and finger_up(pts, 12, 10)
+            and not finger_up(pts, 16, 14) and not finger_up(pts, 20, 18))
+
+
+def update_spin(spin, mode, dx):
+    """mode: "swipe" (setting speed), "catch" (both pinched) or "free"."""
+    if mode == "swipe":
+        if abs(dx) > 2:                          # ignore tiny shakes
+            spin = spin * 0.6 + (-dx * SPIN_GAIN) * 0.4
+        return max(-MAX_SPIN, min(MAX_SPIN, spin))   # holding the pose keeps it going
+    if mode == "catch":
+        return spin * CATCH                      # grabbed: stop quickly
+    return spin * FRICTION                       # let go: slow down gently
+
+
 # ---- webcam ----
 cap = cv2.VideoCapture(0)
 start = time.time()
 last_ms = -1
 angle = 0.0                                      # how far the globe has spun
+spin = 0.0                                       # spin speed (radians per frame)
+prev_sx = None                                   # last x of the swiping fingers
 
 while True:
     ok, frame = cap.read()
@@ -200,10 +231,38 @@ while True:
     # ---- 2. update the globe from the two pinches ----
     left = info["Left"][2] if pinching["Left"] and "Left" in info else None
     right = info["Right"][2] if pinching["Right"] and "Right" in info else None
+    was_on = globe["on"]
     update_globe(globe, left, right)
+    if globe["on"] and not was_on:
+        spin = 0.02                              # a gentle spin when it's created
+
+    # ---- 2b. spin: pinch one hand, peace sign + swipe with the other ----
+    mode = "free"
+    spin_hand = None
+    if globe["on"]:
+        if left and right:
+            mode = "catch"
+        else:
+            for holder, swiper in (("Left", "Right"), ("Right", "Left")):
+                if (pinching[holder] and swiper in info and not pinching[swiper]
+                        and is_spin_pose(info[swiper][0])):
+                    mode = "swipe"
+                    spin_hand = swiper
+
+    dx = 0
+    if mode == "swipe":
+        pts = info[spin_hand][0]
+        sx = (pts[8][0] + pts[12][0]) / 2        # between the two raised fingertips
+        if prev_sx is not None:
+            dx = sx - prev_sx
+        prev_sx = sx
+    else:
+        prev_sx = None
+
+    spin = update_spin(spin, mode, dx)
+    angle += spin
 
     # ---- 3. draw the globe first, so hands appear on top ----
-    angle += 0.02
     if globe["on"]:
         draw_globe(frame, globe["x"], globe["y"], globe["r"], angle)
 
@@ -229,11 +288,27 @@ while True:
     if left and right:
         cv2.line(frame, left, right, (0, 255, 120), 2)
 
+    # orange fingertips on the swiping hand
+    if spin_hand:
+        pts = info[spin_hand][0]
+        for tip in (8, 12):
+            cv2.circle(frame, pts[tip], 10, (0, 165, 255), -1)
+        cv2.putText(frame, "SPIN", (pts[12][0] - 20, pts[12][1] - 45),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 165, 255), 2)
+
+    # spin speed bar (bottom right)
+    bar = int(abs(spin) / MAX_SPIN * 150)
+    cv2.rectangle(frame, (w - 170, h - 30), (w - 20, h - 15), (255, 255, 255), 1)
+    cv2.rectangle(frame, (w - 170, h - 30), (w - 170 + bar, h - 15), (0, 165, 255), -1)
+
     # ---- 5. hint text ----
     if not globe["on"]:
         hint = "Pull apart to create!" if globe["armed"] else "Pinch both hands together"
         cv2.putText(frame, hint, (20, 40), cv2.FONT_HERSHEY_SIMPLEX,
                     0.9, (255, 255, 255), 2)
+    else:
+        cv2.putText(frame, "Pinch one hand + peace sign on the other, swipe to spin",
+                    (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
     cv2.putText(frame, "R = reset   Q = quit", (20, h - 20),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
@@ -244,6 +319,7 @@ while True:
         break
     if key == ord("r"):                 # r = reset (hide the globe)
         globe.update(on=False, armed=False)
+        spin = 0.0
 
 cap.release()
 cv2.destroyAllWindows()
