@@ -10,4 +10,6 @@ Inspired by [chrisoh-zip/3d-globe](https://github.com/chrisoh-zip/3d-globe). My 
     pip install opencv-python mediapipe numpy
     python main.py
 
+Earth texture from the [Three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/textures/planets).
+
 Press q to quit.
