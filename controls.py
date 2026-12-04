@@ -8,11 +8,12 @@ PINCH_ON = 0.35     # fingers closer than this (x hand size) = pinch starts
 PINCH_OFF = 0.50    # fingers further than this = pinch ends
 
 # ---- globe ----
-CREATE_GAP = 70     # pinches closer than this (pixels) = ready to create
+CREATE_GAP = 70     # default "ready to create" distance (main.py scales it to your hands)
 MIN_R = 25          # smallest globe radius
 SMOOTH = 0.4        # 0..1, higher = follows hands faster
 
 # ---- spin ----
+SPIN_NEEDS_PEACE = False   # True = the swiping hand must make a peace sign
 SPIN_GAIN = 0.004   # how much a swipe speeds up the spin
 MAX_SPIN = 0.3      # fastest spin (radians per frame)
 FRICTION = 0.985    # 0..1, closer to 1 = keeps spinning longer
@@ -47,8 +48,11 @@ def new_globe():
     return {"on": False, "armed": False, "x": 0.0, "y": 0.0, "r": 0.0}
 
 
-def update_globe(globe, left, right):
-    """left / right = that hand's pinch point (x, y), or None if not pinching."""
+def update_globe(globe, left, right, create_gap=CREATE_GAP):
+    """left / right = that hand's pinch point (x, y), or None if not pinching.
+
+    create_gap = how close the pinches must get to be "ready to create".
+    """
     if left is None or right is None:
         globe["armed"] = False                   # needs both hands pinching
         return
@@ -58,9 +62,9 @@ def update_globe(globe, left, right):
 
     if not globe["on"]:
         # create: pinch both hands close together, then pull apart
-        if gap < CREATE_GAP:
+        if gap < create_gap:
             globe["armed"] = True
-        elif globe["armed"] and gap > CREATE_GAP * 1.5:
+        elif globe["armed"] and gap > create_gap * 1.5:
             globe["on"] = True
             globe["x"], globe["y"] = mid
             globe["r"] = gap / 2
