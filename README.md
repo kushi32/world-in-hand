@@ -1,5 +1,7 @@
 # 🌍 World in Hand
 
+![tests](https://github.com/kushi32/world-in-hand/actions/workflows/tests.yml/badge.svg)
+
 Hold the Earth with hand gestures using your webcam, built in Python step by step.
 
 Inspired by [chrisoh-zip/3d-globe](https://github.com/chrisoh-zip/3d-globe). My own build, documented in [LEARNINGS.md](LEARNINGS.md).
@@ -7,7 +9,7 @@ Inspired by [chrisoh-zip/3d-globe](https://github.com/chrisoh-zip/3d-globe). My 
 ## Run it
     py -3.12 -m venv .venv
     .venv\Scripts\Activate.ps1
-    pip install opencv-python mediapipe numpy
+    pip install -r requirements.txt
     python main.py
 
 Keys: R = reset, F = fullscreen, Q = quit
