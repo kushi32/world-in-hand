@@ -10,6 +10,20 @@ Inspired by [chrisoh-zip/3d-globe](https://github.com/chrisoh-zip/3d-globe). My 
     pip install opencv-python mediapipe numpy
     python main.py
 
+Keys: R = reset, F = fullscreen, Q = quit
+
+## Gestures
+- 🤏🤏 Pinch both hands together, then pull apart: create the Earth
+- 🤏🤏 Keep both pinched and move: move and resize it
+- 🤏✌️ Pinch one hand, peace sign on the other, swipe: spin it
+- Let go: it slows down. Pinch both hands: catch it
+
+## Code
+- `main.py`: main loop
+- `tracking.py`: hand tracking and skeletons
+- `controls.py`: gesture maths
+- `earth.py`: drawing the globe with NumPy
+- `tests/`: run with `python -m unittest`
 Earth texture from the [Three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/textures/planets).
 
 Press q to quit.
