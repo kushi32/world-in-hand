@@ -24,3 +24,7 @@
 ## Step 6: Split into files + tests
 - Built: tracking.py, controls.py, earth.py, main.py, and 16 unit tests
 - Learned: one job per file; keep maths separate from camera/drawing so it can be tested; fake data makes tests fast
+
+## Step 7: Automatic tests (CI)
+- Built: requirements.txt + a GitHub Actions workflow that runs the tests on every push and PR, and a README badge
+- Learned: CI catches mistakes before merging; headless OpenCV for machines without a screen; keeping maths separate meant tests didn't need mediapipe
