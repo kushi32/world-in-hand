@@ -46,6 +46,11 @@ class TestGlobe(unittest.TestCase):
         self.assertTrue(g["on"])
         self.assertAlmostEqual(g["r"], 65)
 
+    def test_bigger_hands_arm_from_further_apart(self):
+        g = c.new_globe()
+        c.update_globe(g, (300, 200), (420, 200), create_gap=150)   # 120 apart, big hands
+        self.assertTrue(g["armed"])
+
     def test_letting_go_disarms(self):
         g = c.new_globe()
         c.update_globe(g, (300, 200), (330, 200))
@@ -110,6 +115,16 @@ class TestDrawing(unittest.TestCase):
         draw_globe(frame, self.tex, 320, 240, 100, 0.0)
         self.assertGreater(frame[240, 320].sum(), 0)        # centre is painted
         self.assertEqual(frame[10, 10].sum(), 0)            # corner is untouched
+
+    def test_night_lights_show_on_dark_side(self):
+        day_only = np.zeros((480, 640, 3), np.uint8)
+        with_night = np.zeros((480, 640, 3), np.uint8)
+        dark_tex = np.zeros((64, 128, 3), np.uint8)              # black "Earth"
+        lights = np.full((200, 400, 3), 255, np.uint8)           # all city lights (different size on purpose)
+        draw_globe(day_only, dark_tex, 320, 240, 100, 0.0)
+        draw_globe(with_night, dark_tex, 320, 240, 100, 0.0, lights)
+        lower_right = (300, 380)                                 # away from the light
+        self.assertGreater(with_night[lower_right].sum(), day_only[lower_right].sum())
 
     def test_off_screen_does_not_crash(self):
         frame = np.zeros((480, 640, 3), np.uint8)
