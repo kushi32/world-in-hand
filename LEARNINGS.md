@@ -16,3 +16,7 @@
 ## Step 4: Two-hand stretch
 - Built: pinch both hands together and pull apart to create the Earth; move and resize it with both pinches
 - Learned: draw order matters (globe first, hands on top); a simple state machine (armed → on) stops accidental triggers; smoothing with x += (target - x) * k
+
+## Step 5: Swipe to spin with momentum
+- Built: pinch + peace sign swipe spins the Earth; it slows down on its own; a two-hand pinch catches it
+- Learned: momentum = keep a speed between frames; friction = multiply by a number just under 1; finger up = tip further from wrist than its joint
