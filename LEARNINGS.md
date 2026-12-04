@@ -20,3 +20,7 @@
 ## Step 5: Swipe to spin with momentum
 - Built: pinch + peace sign swipe spins the Earth; it slows down on its own; a two-hand pinch catches it
 - Learned: momentum = keep a speed between frames; friction = multiply by a number just under 1; finger up = tip further from wrist than its joint
+
+## Step 6: Split into files + tests
+- Built: tracking.py, controls.py, earth.py, main.py, and 16 unit tests
+- Learned: one job per file; keep maths separate from camera/drawing so it can be tested; fake data makes tests fast
