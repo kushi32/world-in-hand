@@ -12,3 +12,7 @@
 ## Step 3: Textured globe with NumPy
 - Built: a spinning, shaded Earth drawn over the webcam without any 3D engine
 - Learned: z = sqrt(1 - x² - y²) turns a circle into a ball; arctan2/arcsin turn a point into longitude/latitude; NumPy works on every pixel at once
+
+## Step 4: Two-hand stretch
+- Built: pinch both hands together and pull apart to create the Earth; move and resize it with both pinches
+- Learned: draw order matters (globe first, hands on top); a simple state machine (armed → on) stops accidental triggers; smoothing with x += (target - x) * k
