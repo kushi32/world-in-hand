@@ -6,6 +6,8 @@
 
 Hold the Earth with hand gestures using your webcam, built in Python step by step.
 
+![demo](assets/demo.gif)
+
 Inspired by [chrisoh-zip/3d-globe](https://github.com/chrisoh-zip/3d-globe). My own build, documented in [LEARNINGS.md](LEARNINGS.md).
 
 </div>
