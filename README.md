@@ -46,3 +46,12 @@ Earth texture from the [Three.js examples](https://github.com/mrdoob/three.js/tr
 Press q to quit.
 
 </details>
+
+## tips
+
+- use good, even lighting and keep both hands fully in the webcam frame, since the gestures need two hands
+- if the earth gets lost or stuck, press `r` to reset it
+- press `f` for fullscreen, which makes the globe easier to grab and spin
+
+
+
